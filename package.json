@@ -1,0 +1,22 @@
+{
+  "name": "teacher-copilot",
+  "private": true,
+  "workspaces": [
+    "apps/web",
+    "apps/admin",
+    "packages/schemas",
+    "packages/prompts"
+  ],
+  "scripts": {
+    "dev:web": "npm --workspace @teacher-copilot/web run dev",
+    "dev:admin": "npm --workspace @teacher-copilot/admin run dev",
+    "build:web": "npm --workspace @teacher-copilot/web run build",
+    "build:admin": "npm --workspace @teacher-copilot/admin run build",
+    "typecheck": "npm --workspace @teacher-copilot/web run typecheck && npm --workspace @teacher-copilot/admin run typecheck && npm --workspace @teacher-copilot/schemas run typecheck",
+    "lint": "npm --workspace @teacher-copilot/web run lint && npm --workspace @teacher-copilot/admin run lint"
+  },
+  "engines": {
+    "node": ">=26.0.0",
+    "npm": ">=11.0.0"
+  }
+}

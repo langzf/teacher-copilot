@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LessonAnalysisOutput",
+  "type": "object",
+  "required": ["events", "evidence", "support_needs", "teaching_actions"],
+  "properties": {
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["event_type", "summary", "concept_ids"],
+        "properties": {
+          "event_type": { "type": "string" },
+          "summary": { "type": "string" },
+          "concept_ids": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source_type", "concept_ids", "summary", "evidence_strength"],
+        "properties": {
+          "source_type": { "type": "string" },
+          "concept_ids": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "summary": { "type": "string" },
+          "evidence_strength": {
+            "enum": ["high", "medium", "low", "insufficient"]
+          }
+        }
+      }
+    },
+    "support_needs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["scope", "concept_id", "support_type", "evidence_ids", "display_text"],
+        "properties": {
+          "scope": {
+            "enum": ["concept", "class_group", "group", "student"]
+          },
+          "concept_id": { "type": "string" },
+          "support_type": { "type": "string" },
+          "evidence_ids": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "display_text": { "type": "string" }
+        }
+      }
+    },
+    "teaching_actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action_type", "concept_id", "title", "suggested_content", "evidence_ids"],
+        "properties": {
+          "action_type": { "type": "string" },
+          "concept_id": { "type": "string" },
+          "title": { "type": "string" },
+          "suggested_content": { "type": "string" },
+          "evidence_ids": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+.git
+.venv
+node_modules
+apps/web/.next
+apps/admin/.next
+__pycache__
+*.pyc
+*.egg-info
+.pytest_cache
+.ruff_cache
+local-data
+uploads
+.env
+.env.local
+*.log

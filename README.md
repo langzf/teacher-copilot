@@ -51,6 +51,22 @@ Run local infrastructure:
 docker compose -f infra/docker-compose.yml up -d
 ```
 
+Run the local Docker product preview:
+
+```bash
+docker compose -f infra/docker-compose.local.yml up -d --build
+```
+
+Preview URLs:
+
+- Teacher web app: http://localhost:3000
+- Admin console: http://localhost:3001
+- API health: http://127.0.0.1:8010/health
+
+The Docker preview persists lesson data, transcript sources, reports, and evidence review
+state in the local PostgreSQL volume. Use `docker compose -f infra/docker-compose.local.yml down -v`
+only when you intentionally want to clear local preview data.
+
 Run apps:
 
 ```bash

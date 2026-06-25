@@ -18,14 +18,10 @@ from app.models.contracts import (
     new_id,
     utc_now,
 )
+from app.storage import lesson_store
 
 
 router = APIRouter(tags=["lessons"])
-
-LESSONS: dict[str, Lesson] = {}
-SOURCES: dict[str, list[LessonSource]] = {}
-JOBS: dict[str, AnalysisJob] = {}
-REPORTS: dict[str, LessonReport] = {}
 
 
 @router.post("/lessons", response_model=Lesson)
@@ -37,19 +33,17 @@ def create_lesson(payload: LessonCreate) -> Lesson:
         teacher_id=payload.teacher_id,
         started_at=payload.started_at or utc_now(),
     )
-    LESSONS[lesson.id] = lesson
-    SOURCES[lesson.id] = []
-    return lesson
+    return lesson_store.create_lesson(lesson)
 
 
 @router.get("/lessons", response_model=list[Lesson])
 def list_lessons() -> list[Lesson]:
-    return list(LESSONS.values())
+    return lesson_store.list_lessons()
 
 
 @router.get("/lessons/{lesson_id}", response_model=Lesson)
 def get_lesson(lesson_id: str) -> Lesson:
-    lesson = LESSONS.get(lesson_id)
+    lesson = lesson_store.get_lesson(lesson_id)
     if lesson is None:
         raise HTTPException(status_code=404, detail="Lesson not found")
     return lesson
@@ -57,7 +51,7 @@ def get_lesson(lesson_id: str) -> Lesson:
 
 @router.post("/lessons/{lesson_id}/sources", response_model=LessonSource)
 def add_lesson_source(lesson_id: str, payload: LessonSourceCreate) -> LessonSource:
-    if lesson_id not in LESSONS:
+    if lesson_store.get_lesson(lesson_id) is None:
         raise HTTPException(status_code=404, detail="Lesson not found")
     source = LessonSource(
         id=new_id("source"),
@@ -66,16 +60,22 @@ def add_lesson_source(lesson_id: str, payload: LessonSourceCreate) -> LessonSour
         content=payload.content,
         created_at=utc_now(),
     )
-    SOURCES.setdefault(lesson_id, []).append(source)
-    return source
+    return lesson_store.create_lesson_source(source)
+
+
+@router.get("/lessons/{lesson_id}/sources", response_model=list[LessonSource])
+def list_lesson_sources(lesson_id: str) -> list[LessonSource]:
+    if lesson_store.get_lesson(lesson_id) is None:
+        raise HTTPException(status_code=404, detail="Lesson not found")
+    return lesson_store.list_lesson_sources(lesson_id)
 
 
 @router.post("/lessons/{lesson_id}/analysis-jobs", response_model=AnalysisJob)
 def create_analysis_job(lesson_id: str) -> AnalysisJob:
-    lesson = LESSONS.get(lesson_id)
+    lesson = lesson_store.get_lesson(lesson_id)
     if lesson is None:
         raise HTTPException(status_code=404, detail="Lesson not found")
-    if not SOURCES.get(lesson_id):
+    if not lesson_store.lesson_has_sources(lesson_id):
         raise HTTPException(status_code=400, detail="At least one lesson source is required")
 
     job = AnalysisJob(
@@ -86,15 +86,20 @@ def create_analysis_job(lesson_id: str) -> AnalysisJob:
         trace_id=new_id("trc"),
         created_at=utc_now(),
     )
-    JOBS[job.id] = job
-    LESSONS[lesson_id] = lesson.model_copy(update={"analysis_status": AnalysisStatus.NEEDS_REVIEW})
-    REPORTS[lesson_id] = build_mock_report(LESSONS[lesson_id])
+    lesson_store.create_analysis_job(job)
+    updated_lesson = lesson_store.update_lesson_status(
+        lesson_id,
+        analysis_status=AnalysisStatus.NEEDS_REVIEW,
+    )
+    if updated_lesson is None:
+        raise HTTPException(status_code=404, detail="Lesson not found")
+    lesson_store.save_report(build_mock_report(updated_lesson))
     return job
 
 
 @router.get("/analysis-jobs/{job_id}", response_model=AnalysisJob)
 def get_analysis_job(job_id: str) -> AnalysisJob:
-    job = JOBS.get(job_id)
+    job = lesson_store.get_analysis_job(job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="Analysis job not found")
     return job
@@ -102,7 +107,7 @@ def get_analysis_job(job_id: str) -> AnalysisJob:
 
 @router.get("/lessons/{lesson_id}/report", response_model=LessonReport)
 def get_lesson_report(lesson_id: str) -> LessonReport:
-    report = REPORTS.get(lesson_id)
+    report = lesson_store.get_report(lesson_id)
     if report is None:
         raise HTTPException(status_code=404, detail="Lesson report not found")
     return report
@@ -110,18 +115,9 @@ def get_lesson_report(lesson_id: str) -> LessonReport:
 
 @router.patch("/evidence/{evidence_id}", response_model=EvidenceItem)
 def update_evidence(evidence_id: str, payload: EvidenceUpdate) -> EvidenceItem:
-    for lesson_id, report in REPORTS.items():
-        for index, item in enumerate(report.evidence):
-            if item.id == evidence_id:
-                updated = item.model_copy(
-                    update={
-                        "teacher_review_status": payload.teacher_review_status,
-                        "concept_ids": payload.concept_ids or item.concept_ids,
-                    }
-                )
-                report.evidence[index] = updated
-                REPORTS[lesson_id] = report
-                return updated
+    updated = lesson_store.update_evidence_review(evidence_id, payload)
+    if updated is not None:
+        return updated
     raise HTTPException(status_code=404, detail="Evidence not found")
 
 

@@ -1,0 +1,78 @@
+services:
+  postgres:
+    image: docker.m.daocloud.io/library/postgres:17
+    environment:
+      POSTGRES_USER: teacher_copilot
+      POSTGRES_PASSWORD: teacher_copilot
+      POSTGRES_DB: teacher_copilot
+    ports:
+      - "5433:5432"
+    volumes:
+      - teacher_copilot_postgres:/var/lib/postgresql/data
+
+  redis:
+    image: docker.m.daocloud.io/library/redis:8
+    ports:
+      - "6380:6379"
+    volumes:
+      - teacher_copilot_redis:/data
+
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    image: teacher-copilot-api:local
+    environment:
+      APP_ENV: docker
+      LOG_LEVEL: INFO
+      DATABASE_URL: postgresql://teacher_copilot:teacher_copilot@postgres:5432/teacher_copilot
+      REDIS_URL: redis://redis:6379/0
+      OBJECT_STORAGE_PATH: /app/local-data/object-storage
+    depends_on:
+      - postgres
+      - redis
+    ports:
+      - "8010:8000"
+
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+    image: teacher-copilot-web:local
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:8010
+      NEXT_TELEMETRY_DISABLED: "1"
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+
+  admin:
+    build:
+      context: ..
+      dockerfile: apps/admin/Dockerfile
+    image: teacher-copilot-admin:local
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:8010
+      NEXT_TELEMETRY_DISABLED: "1"
+    depends_on:
+      - api
+    ports:
+      - "3001:3001"
+
+  worker:
+    profiles:
+      - worker
+    build:
+      context: ..
+      dockerfile: apps/worker/Dockerfile
+    image: teacher-copilot-worker:local
+    environment:
+      APP_ENV: docker
+      AI_PROVIDER: mock
+    depends_on:
+      - redis
+
+volumes:
+  teacher_copilot_postgres:
+  teacher_copilot_redis:

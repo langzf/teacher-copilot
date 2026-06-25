@@ -9,6 +9,7 @@
 - `apps/worker/worker/main.py`: Command-line entrypoint for running the mock pipeline.
 - `apps/worker/worker/pipeline/stages.py`: Orchestrates the mock pipeline stages.
 - `apps/worker/worker/providers/mock_llm.py`: Deterministic provider that simulates lesson segmentation, evidence generation, support need generation, and teaching action generation.
+- `apps/worker/Dockerfile`: Local worker image using Python 3.13 slim and the mock pipeline entrypoint.
 
 ## Main APIs And Functions
 
@@ -22,9 +23,11 @@
 
 The worker currently does not consume Redis or call an external LLM. It returns JSON-compatible dictionaries shaped after the AI output contracts and can be replaced stage by stage with real providers.
 
+In the local Docker preview file, the worker is defined behind the optional `worker` profile because it currently runs the mock command and exits instead of staying as a queue consumer.
+
 ## Tests
 
-No dedicated worker tests yet. `PYTHONPATH=apps/worker python3 -m worker.main` was verified to produce valid JSON.
+No dedicated worker tests yet. `PYTHONPATH=apps/worker python3 -m worker.main` and the Docker worker image build were verified.
 
 ## Maintenance Notes
 
